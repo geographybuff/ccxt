@@ -1153,8 +1153,8 @@ export default class htx extends Exchange {
                         'triggerPrice': true,
                         'triggerDirection': true,
                         'triggerPriceType': undefined,
-                        'stopLossPrice': false, // todo: add support by triggerprice
-                        'takeProfitPrice': false,
+                        'stopLossPrice': true,
+                        'takeProfitPrice': true,
                         'attachedStopLossTakeProfit': undefined,
                         'timeInForce': {
                             'IOC': true,
@@ -5151,6 +5151,8 @@ export default class htx extends Exchange {
      * @param {object} [params] extra parameters specific to the exchange API endpoint
      * @param {string} [params.timeInForce] supports 'IOC' and 'FOK'
      * @param {float} [params.cost] the quote quantity that can be used as an alternative for the amount for market buy orders
+     * @param {float} [params.stopLossPrice] the price a stop-loss order is triggered at, limit orders only
+     * @param {float} [params.takeProfitPrice] the price a take-profit order is triggered at, limit orders only
      * @returns {object} request to be sent to the exchange
      */
     async createSpotOrderRequest (symbol: Str, type: Str, side: Str, amount: Num, price: Num = undefined, params: Dict = {}): Promise<Dict> {
@@ -5160,11 +5162,16 @@ export default class htx extends Exchange {
         if (side === undefined) {
             throw new ArgumentsRequired (this.id + ' requires a side argument');
         }
-        const hasStopLossTakeProfitPrice = (this.safeString2 (params, 'stopLossPrice', 'takeProfitPrice') !== undefined);
+        const isStopLossOrder = (this.safeString (params, 'stopLossPrice') !== undefined);
+        const isTakeProfitOrder = (this.safeString (params, 'takeProfitPrice') !== undefined);
+        const isStopLossOrTakeProfitOrder = isStopLossOrder || isTakeProfitOrder;
         const hasAttachedStopLossTakeProfit = (this.safeDict2 (params, 'stopLoss', 'takeProfit') !== undefined);
-        if (hasStopLossTakeProfitPrice || hasAttachedStopLossTakeProfit) {
-            // the spot endpoint ignores these params and places a plain order without any protection
-            throw new NotSupported (this.id + ' createOrder() does not support stopLossPrice, takeProfitPrice, stopLoss and takeProfit for spot markets, use triggerPrice in a separate order instead');
+        if (hasAttachedStopLossTakeProfit || (isStopLossOrder && isTakeProfitOrder)) {
+            // the spot endpoint has one trigger price per order and nothing to attach a stop loss or a take profit with
+            throw new NotSupported (this.id + ' createOrder() cannot attach a stop loss or a take profit to an order for spot markets, place each one as a separate limit order with either stopLossPrice or takeProfitPrice');
+        }
+        if (isStopLossOrTakeProfitOrder && (this.safeStringN (params, [ 'triggerPrice', 'stopPrice', 'stop-price' ]) !== undefined)) {
+            throw new BadRequest (this.id + ' createOrder() accepts only one of triggerPrice, stopLossPrice and takeProfitPrice for spot markets');
         }
         if (this.markets === undefined) {
             await this.loadMarkets ();
@@ -5190,7 +5197,7 @@ export default class htx extends Exchange {
         let orderType = typeStr.replace ('buy-', '');
         orderType = orderType.replace ('sell-', '');
         const options = this.safeDict (this.options, market['type'], {});
-        const triggerPrice = this.safeStringN (paramsMarginMode, [ 'triggerPrice', 'stopPrice', 'stop-price' ]);
+        const triggerPrice = this.safeStringN (paramsMarginMode, [ 'triggerPrice', 'stopPrice', 'stop-price', 'stopLossPrice', 'takeProfitPrice' ]);
         if (triggerPrice === undefined) {
             const stopOrderTypes = this.safeDict (options, 'stopOrderTypes', {});
             if (orderType in stopOrderTypes) {
@@ -5201,13 +5208,17 @@ export default class htx extends Exchange {
             if (sideStr === 'sell') {
                 defaultOperator = 'lte';
             }
+            if (isTakeProfitOrder) {
+                // a take profit triggers in the opposite direction of a stop loss
+                defaultOperator = (sideStr === 'sell') ? 'gte' : 'lte';
+            }
             const stopOperator = this.safeString (paramsMarginMode, 'operator', defaultOperator);
             request['stop-price'] = this.priceToPrecision (symbol, triggerPrice);
             request['operator'] = stopOperator;
             if ((orderType === 'limit') || (orderType === 'limit-fok')) {
                 orderType = 'stop-' + orderType;
             } else if ((orderType !== 'stop-limit') && (orderType !== 'stop-limit-fok')) {
-                throw new NotSupported (this.id + ' createOrder() does not support ' + typeStr + ' orders');
+                throw new NotSupported (this.id + ' createOrder() does not support ' + typeStr + ' orders with a trigger price for spot markets, use a limit order');
             }
         }
         const [ postOnly, paramsPostOnly ] = this.handlePostOnly (orderType === 'market', orderType === 'limit-maker', paramsMarginMode);
@@ -5215,6 +5226,10 @@ export default class htx extends Exchange {
             orderType = 'limit-maker';
         }
         const timeInForce = this.safeString (paramsPostOnly, 'timeInForce', 'GTC');
+        if (isStopLossOrTakeProfitOrder && (postOnly || (timeInForce === 'IOC'))) {
+            // these would replace the stop-limit type, the order would not wait for its trigger price
+            throw new NotSupported (this.id + ' createOrder() does not support postOnly and IOC with stopLossPrice or takeProfitPrice for spot markets');
+        }
         if (timeInForce === 'FOK') {
             orderType = orderType + '-fok';
         } else if (timeInForce === 'IOC') {
@@ -5272,7 +5287,7 @@ export default class htx extends Exchange {
         if (orderType in limitOrderTypes) {
             request['price'] = this.priceToPrecision (symbol, price);
         }
-        const paramsOmitted: Dict = this.omit (paramsCost, [ 'triggerPrice', 'stopPrice', 'stop-price', 'clientOrderId', 'client-order-id', 'operator', 'timeInForce' ]);
+        const paramsOmitted: Dict = this.omit (paramsCost, [ 'triggerPrice', 'stopPrice', 'stop-price', 'clientOrderId', 'client-order-id', 'operator', 'timeInForce', 'stopLossPrice', 'takeProfitPrice', 'stopLoss', 'takeProfit' ]);
         return this.extend (request, paramsOmitted);
     }
 
@@ -5493,8 +5508,8 @@ export default class htx extends Exchange {
      * @param {object} [params] extra parameters specific to the exchange API endpoint
      * @param {float} [params.triggerPrice] the price a trigger order is triggered at
      * @param {string} [params.triggerType] *contract trigger orders only* ge: greater than or equal to, le: less than or equal to
-     * @param {float} [params.stopLossPrice] *contract only* the price a stop-loss order is triggered at
-     * @param {float} [params.takeProfitPrice] *contract only* the price a take-profit order is triggered at
+     * @param {float} [params.stopLossPrice] the price a stop-loss order is triggered at, spot markets support limit orders only and cannot combine it with takeProfitPrice
+     * @param {float} [params.takeProfitPrice] the price a take-profit order is triggered at, spot markets support limit orders only and cannot combine it with stopLossPrice
      * @param {string} [params.operator] *spot and margin only* gte or lte, trigger price condition
      * @param {string} [params.offset] *contract only* 'both' (linear only), 'open', or 'close', required in hedge mode and for inverse markets
      * @param {bool} [params.postOnly] *contract only* true or false

@@ -102,6 +102,70 @@
                 "output": { "account-id": "44234548", "symbol": "ltcusdt", "stop-price": "100", "operator": "gte", "type": "buy-stop-limit", "client-order-id": "AA03022abc06339387-791f-4bfc-a5b5-e3641702cf7d", "amount": "0.2", "price": "50" }
             },
             {
+                "description": "Spot limit sell with stopLossPrice",
+                "method": "createOrder",
+                "url": "https://api.huobi.pro/v1/order/orders/place?AccessKeyId=key&SignatureMethod=HmacSHA256&SignatureVersion=2&Timestamp=2026-12-27T20%3A00%3A00&Signature=signature",
+                "input": [
+                    "LTC/USDT",
+                    "limit",
+                    "sell",
+                    0.2,
+                    45,
+                    {
+                        "stopLossPrice": 46
+                    }
+                ],
+                "output": { "account-id": "44234548", "symbol": "ltcusdt", "stop-price": "46", "operator": "lte", "type": "sell-stop-limit", "client-order-id": "AA03022abc9d7080bb-2cec-4ca4-aa8d-e1d4d17828db", "amount": "0.2", "price": "45" }
+            },
+            {
+                "description": "Spot limit sell with takeProfitPrice",
+                "method": "createOrder",
+                "url": "https://api.huobi.pro/v1/order/orders/place?AccessKeyId=key&SignatureMethod=HmacSHA256&SignatureVersion=2&Timestamp=2026-12-27T20%3A00%3A00&Signature=signature",
+                "input": [
+                    "LTC/USDT",
+                    "limit",
+                    "sell",
+                    0.2,
+                    120,
+                    {
+                        "takeProfitPrice": 121
+                    }
+                ],
+                "output": { "account-id": "44234548", "symbol": "ltcusdt", "stop-price": "121", "operator": "gte", "type": "sell-stop-limit", "client-order-id": "AA03022abc9b7e2506-612e-46e6-ba74-125acc2dbfa2", "amount": "0.2", "price": "120" }
+            },
+            {
+                "description": "Spot limit buy with stopLossPrice",
+                "method": "createOrder",
+                "url": "https://api.huobi.pro/v1/order/orders/place?AccessKeyId=key&SignatureMethod=HmacSHA256&SignatureVersion=2&Timestamp=2026-12-27T20%3A00%3A00&Signature=signature",
+                "input": [
+                    "LTC/USDT",
+                    "limit",
+                    "buy",
+                    0.2,
+                    121,
+                    {
+                        "stopLossPrice": 120
+                    }
+                ],
+                "output": { "account-id": "44234548", "symbol": "ltcusdt", "stop-price": "120", "operator": "gte", "type": "buy-stop-limit", "client-order-id": "AA03022abc2b206022-5472-42e0-89f5-92161401d301", "amount": "0.2", "price": "121" }
+            },
+            {
+                "description": "Spot limit buy with takeProfitPrice",
+                "method": "createOrder",
+                "url": "https://api.huobi.pro/v1/order/orders/place?AccessKeyId=key&SignatureMethod=HmacSHA256&SignatureVersion=2&Timestamp=2026-12-27T20%3A00%3A00&Signature=signature",
+                "input": [
+                    "LTC/USDT",
+                    "limit",
+                    "buy",
+                    0.2,
+                    46,
+                    {
+                        "takeProfitPrice": 45
+                    }
+                ],
+                "output": { "account-id": "44234548", "symbol": "ltcusdt", "stop-price": "45", "operator": "lte", "type": "buy-stop-limit", "client-order-id": "AA03022abc63f672e4-2629-40ed-bef1-3422755a57f8", "amount": "0.2", "price": "46" }
+            },
+            {
                 "description": "Linear swap market buy",
                 "method": "createOrder",
                 "url": "https://api.hbdm.vn/v5/trade/order?AccessKeyId=9e973c1c-10b310b3-ntmuw4rrsr-c313b&SignatureMethod=HmacSHA256&SignatureVersion=2&Timestamp=2026-06-06T09%3A23%3A32&Signature=A%2FmeJ6oFLzbl%2BsCwt6xVMZSlAgQP40r9WqiaoxdlaqQ%3D",
@@ -328,6 +392,32 @@
                   ]
                 ],
                 "output": [ { "account-id": "44234548", "symbol": "btcusdt", "type": "buy-limit", "client-order-id": "AA03022abcb14baaf0-6b3b-420b-95b2-e5250d5a2573", "amount": "0.001", "price": "25000" }, { "account-id": "44234548", "symbol": "btcusdt", "type": "buy-limit", "client-order-id": "AA03022abc19232010-2560-485d-a3ca-f5e478989560", "amount": "0.001", "price": "27000" } ]
+            },
+            {
+                "description": "Create spot stop loss and take profit orders at the same time",
+                "method": "createOrders",
+                "url": "https://api.huobi.pro/v1/order/batch-orders?AccessKeyId=key&SignatureMethod=HmacSHA256&SignatureVersion=2&Timestamp=2026-12-27T20%3A00%3A00&Signature=signature",
+                "input": [
+                  [
+                    {
+                      "symbol": "BTC/USDT",
+                      "type": "limit",
+                      "side": "sell",
+                      "amount": 0.001,
+                      "price": 94900,
+                      "params": { "stopLossPrice": 95000 }
+                    },
+                    {
+                      "symbol": "BTC/USDT",
+                      "type": "limit",
+                      "side": "sell",
+                      "amount": 0.001,
+                      "price": 109900,
+                      "params": { "takeProfitPrice": 110000 }
+                    }
+                  ]
+                ],
+                "output": [ { "account-id": "44234548", "symbol": "btcusdt", "stop-price": "95000", "operator": "lte", "type": "sell-stop-limit", "client-order-id": "AA03022abcf8af3d5c-dcb3-452f-b0dc-c277c2b418c8", "amount": "0.001", "price": "94900" }, { "account-id": "44234548", "symbol": "btcusdt", "stop-price": "110000", "operator": "gte", "type": "sell-stop-limit", "client-order-id": "AA03022abce8911efd-3c51-4b89-8ae9-0c113bb698c4", "amount": "0.001", "price": "109900" } ]
             },
             {
                 "description": "Linear swap createOrders",

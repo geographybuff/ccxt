@@ -5165,7 +5165,8 @@ export default class htx extends Exchange {
         const isStopLossOrder = (this.safeString (params, 'stopLossPrice') !== undefined);
         const isTakeProfitOrder = (this.safeString (params, 'takeProfitPrice') !== undefined);
         const isStopLossOrTakeProfitOrder = isStopLossOrder || isTakeProfitOrder;
-        const hasAttachedStopLossTakeProfit = (this.safeDict2 (params, 'stopLoss', 'takeProfit') !== undefined);
+        // stopLoss and takeProfit can be a dict or a plain price
+        const hasAttachedStopLossTakeProfit = (this.safeDict2 (params, 'stopLoss', 'takeProfit') !== undefined) || (this.safeString2 (params, 'stopLoss', 'takeProfit') !== undefined);
         if (hasAttachedStopLossTakeProfit || (isStopLossOrder && isTakeProfitOrder)) {
             // the spot endpoint has one trigger price per order and nothing to attach a stop loss or a take profit with
             throw new NotSupported (this.id + ' createOrder() cannot attach a stop loss or a take profit to an order for spot markets, place each one as a separate limit order with either stopLossPrice or takeProfitPrice');

@@ -33,6 +33,10 @@ async function testHtxSpotStopLossTakeProfit () {
         [ 'limit', { 'stopLossPrice': 95000, 'takeProfitPrice': 110000 }], // the params of the issue
         [ 'limit', { 'stopLoss': { 'triggerPrice': 95000 }}],
         [ 'limit', { 'takeProfit': { 'triggerPrice': 110000 }}],
+        [ 'limit', { 'stopLoss': 95000 }], // a plain price instead of a dict
+        [ 'limit', { 'takeProfit': '110000' }],
+        [ 'market', { 'stopLoss': 95000 }],
+        [ 'limit', { 'stopLossPrice': 0, 'takeProfitPrice': 0 }], // zero is a value, not a missing param
         [ 'limit', { 'stopLossPrice': 95000, 'triggerPrice': 95000 }],
         [ 'limit', { 'stopLossPrice': 95000, 'postOnly': true }],
         [ 'limit', { 'stopLossPrice': 95000, 'timeInForce': 'IOC' }],
@@ -49,6 +53,11 @@ async function testHtxSpotStopLossTakeProfit () {
         await assert.rejects (exchange.createOrders ([ order ]), isExpected, 'createOrders must refuse ' + label);
         assert.strictEqual (sent.length, 0, 'nothing may be sent for ' + label);
     }
+    // a zero price is refused as an invalid price
+    const isInvalidOrder = (error) => (error instanceof ccxt.InvalidOrder);
+    await assert.rejects (exchange.createOrder ('BTC/USDT', 'limit', 'sell', 0.0002, 94900, { 'stopLossPrice': 0 }), isInvalidOrder);
+    await assert.rejects (exchange.createOrder ('BTC/USDT', 'limit', 'sell', 0.0002, 94900, { 'takeProfitPrice': 0 }), isInvalidOrder);
+    assert.strictEqual (sent.length, 0);
     // side, price, params, expected operator: https://docs.ccxt.com/#/?id=stop-loss-orders and #/?id=take-profit-orders
     const placed = [
         [ 'sell', 94900, { 'stopLossPrice': 95000 }, 'sell-stop-limit', '95000', 'lte' ],

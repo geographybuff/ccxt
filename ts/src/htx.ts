@@ -5160,6 +5160,12 @@ export default class htx extends Exchange {
         if (side === undefined) {
             throw new ArgumentsRequired (this.id + ' requires a side argument');
         }
+        const hasStopLossTakeProfitPrice = (this.safeString2 (params, 'stopLossPrice', 'takeProfitPrice') !== undefined);
+        const hasAttachedStopLossTakeProfit = (this.safeDict2 (params, 'stopLoss', 'takeProfit') !== undefined);
+        if (hasStopLossTakeProfitPrice || hasAttachedStopLossTakeProfit) {
+            // the spot endpoint ignores these params and places a plain order without any protection
+            throw new NotSupported (this.id + ' createOrder() does not support stopLossPrice, takeProfitPrice, stopLoss and takeProfit for spot markets, use triggerPrice in a separate order instead');
+        }
         if (this.markets === undefined) {
             await this.loadMarkets ();
         }

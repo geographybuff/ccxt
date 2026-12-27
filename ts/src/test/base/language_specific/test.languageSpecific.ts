@@ -15,6 +15,7 @@ import testDecodeProtoMsg from './test.decodeProtoMsg.js';
 import testDydxProto from './test.dydxProto.js';
 import testPrecisionFromStringZero from './test.precisionFromString.js';
 import testBingxTestOrder from './test.bingxTestOrder.js';
+import testHtxSpotStopLossTakeProfit from './test.htxSpotStopLossTakeProfit.js';
 import testFetchTradesDiagnostics from './test.fetchTradesDiagnostics.js';
 import testOptionTypes from './test.optionTypes.js';
 import testValidateServerSsl from './test.validateServerSsl.js';
@@ -35,6 +36,7 @@ async function testLanguageSpecific () {
     testOptionTypes ();
     testPrecisionFromStringZero ();
     await testBingxTestOrder ();
+    await testHtxSpotStopLossTakeProfit ();
     await testFetchTradesDiagnostics ();
     await testValidateServerSsl ();
     await testUndiciBody ();
